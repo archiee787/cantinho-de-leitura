@@ -1,0 +1,6 @@
+{
+  "appId": "br.cantinho.leitura",
+  "appName": "Cantinho de Leitura",
+  "webDir": "www",
+  "android": { "backgroundColor": "#fdfaf7" }
+}

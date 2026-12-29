@@ -1,0 +1,14 @@
+{
+  "name": "cantinho-de-leitura",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "App de controle de leituras com níveis, metas, desafios e sala 3D",
+  "scripts": {
+    "start": "npx --yes http-server www -p 8080 -c-1",
+    "simulacao": "node tools/simulacao.mjs",
+    "cap:init": "npm i @capacitor/core @capacitor/cli @capacitor/android && npx cap add android",
+    "cap:sync": "npx cap sync",
+    "cap:open": "npx cap open android"
+  }
+}

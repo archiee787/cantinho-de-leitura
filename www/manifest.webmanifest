@@ -1,0 +1,17 @@
+{
+  "name": "Cantinho de Leitura",
+  "short_name": "Leituras",
+  "description": "Controle de leituras com níveis, metas, desafios e uma sala 3D para decorar.",
+  "lang": "pt-BR",
+  "start_url": "./index.html#/inicio",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#fdfaf7",
+  "theme_color": "#f3cfd2",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

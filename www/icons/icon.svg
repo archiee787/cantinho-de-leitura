@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="bg" cx="50%" cy="40%" r="70%"><stop offset="0" stop-color="#f7ecda"/><stop offset="1" stop-color="#e9d6bd"/></radialGradient>
+    <linearGradient id="cov" x1="0" x2="1"><stop offset="0" stop-color="#8e2c3a"/><stop offset="1" stop-color="#6b1f2b"/></linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="110" fill="url(#bg)"/>
+  <rect x="24" y="24" width="464" height="464" rx="92" fill="none" stroke="#b8893f" stroke-width="10"/>
+  <!-- livro aberto -->
+  <path d="M96 170 Q176 140 256 180 L256 392 Q176 352 96 382 Z" fill="#fbf5ea" stroke="#5a3a26" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M416 170 Q336 140 256 180 L256 392 Q336 352 416 382 Z" fill="#fbf5ea" stroke="#5a3a26" stroke-width="10" stroke-linejoin="round"/>
+  <path d="M84 384 Q176 356 256 404 Q336 356 428 384 L428 404 Q336 380 256 424 Q176 380 84 404 Z" fill="url(#cov)"/>
+  <g stroke="#c9a77a" stroke-width="7" stroke-linecap="round">
+    <path d="M128 210 Q176 196 224 214"/><path d="M128 246 Q176 232 224 250"/><path d="M128 282 Q176 268 224 286"/>
+    <path d="M288 214 Q336 196 384 210"/><path d="M288 250 Q336 232 384 246"/><path d="M288 286 Q336 268 384 282"/>
+  </g>
+  <!-- rosa -->
+  <g transform="translate(256 120)">
+    <path d="M-60 26 Q-30 10 -8 30" stroke="#6f8a52" stroke-width="10" fill="none" stroke-linecap="round"/>
+    <ellipse cx="-58" cy="20" rx="26" ry="12" fill="#8a9a6b" transform="rotate(-20 -58 20)"/>
+    <ellipse cx="50" cy="22" rx="26" ry="12" fill="#8a9a6b" transform="rotate(20 50 22)"/>
+    <circle r="46" fill="#c98b8b"/>
+    <circle r="34" fill="#d9a5a0"/>
+    <path d="M-20 -8 Q0 -30 22 -6 Q10 18 -14 12 Q-28 0 -6 -10" fill="none" stroke="#a86a6e" stroke-width="7" stroke-linecap="round"/>
+    <circle r="8" fill="#8e2c3a"/>
+  </g>
+</svg>
