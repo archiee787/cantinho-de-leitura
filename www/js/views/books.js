@@ -1,6 +1,7 @@
 import * as S from '../store.js';
 import * as G from '../game.js';
 import { searchBooks, findCovers } from '../books-api.js';
+import { hasAI, searchWithAI } from '../ai-search.js';
 import { esc, fmt, cover, modal, toast, starsHTML, bindStars, scoreLabel, confirmBox, $, $$ } from '../ui.js';
 import { icone } from '../icons.js';
 
@@ -99,6 +100,7 @@ export function addView(el) {
       <div class="search-box">${icone('lupa')}<input id="q" placeholder="Digite o título ou autor" enterkeyhint="search" autocomplete="off"></div>
       <div class="small muted" id="msg">A capa e as informações vêm da internet automaticamente. ✨</div>
       <div class="results" id="res"></div>
+      <button class="btn soft small hidden" id="ai">Não achou? Procurar com IA ✨</button>
       <button class="btn ghost small" id="manual">Prefiro preencher à mão</button>
     </div>
     <div id="formBox"></div>`;
@@ -108,15 +110,44 @@ export function addView(el) {
     const text = q.value.trim();
     if (text.length < 3) return;
     const my = ++seq;
+    el.querySelector('#ai').classList.add('hidden');
     el.querySelector('#msg').textContent = 'Procurando...';
     try {
       const list = await searchBooks(text);
       if (my !== seq) return;
-      el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. 🌷 Livros que só existem no Kindle às vezes não aparecem na busca: toque em "Prefiro preencher à mão", que o título já vai junto.';
-      el.querySelector('#res').innerHTML = list.map((b, i) => `<button class="result" data-i="${i}">${cover(b, 52)}<div class="grow"><b style="font-family:var(--serif)">${esc(b.title)}</b><div class="small muted">${esc(b.author)}${b.year ? ' · ' + b.year : ''}${b.pages ? ' · ' + b.pages + ' pág.' : ''}</div></div></button>`).join('');
-      el.querySelectorAll('.result').forEach((r) => (r.onclick = () => showForm(list[r.dataset.i])));
+      el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. 🌷 Livros que só existem no Kindle às vezes não aparecem aqui. Tente com a IA ou preencha à mão, que o título já vai junto.';
+      show(list);
     } catch {
+      if (my !== seq) return;
       el.querySelector('#msg').textContent = 'Sem internet? Você pode preencher à mão.';
+    }
+    el.querySelector('#ai').classList.remove('hidden');
+  };
+  const show = (list) => {
+    el.querySelector('#res').innerHTML = list.map((b, i) => `<button class="result" data-i="${i}">${cover(b, 52)}<div class="grow"><b style="font-family:var(--serif)">${esc(b.title)}</b><div class="small muted">${esc(b.author)}${b.year ? ' · ' + b.year : ''}${b.pages ? ' · ' + b.pages + ' pág.' : ''}</div></div></button>`).join('');
+      el.querySelectorAll('.result').forEach((r) => (r.onclick = () => showForm(list[r.dataset.i])));
+  };
+  el.querySelector('#ai').onclick = async () => {
+    const text = q.value.trim(), msg = el.querySelector('#msg'), btn = el.querySelector('#ai');
+    if (text.length < 3) return;
+    if (!hasAI()) { msg.innerHTML = 'Para usar a IA, cole a chave da OpenAI em <a href="#/ajustes">Ajustes</a>.'; return; }
+    clearTimeout(timer);
+    const my = ++seq;
+    btn.classList.add('hidden');
+    el.querySelector('#res').innerHTML = '';
+    msg.textContent = 'A IA está procurando na internet. Pode levar até um minuto... ✨';
+    try {
+      const list = await searchWithAI(text);
+      if (my !== seq) return;
+      msg.textContent = list.length ? 'A IA achou isto. Confira os dados e toque no livro certo:' : 'A IA também não encontrou. Preencha à mão, que o título já vai junto. 🌷';
+      show(list);
+    } catch (e) {
+      console.warn(e);
+      if (my !== seq) return;
+      msg.textContent = e.status === 401 ? 'A chave da OpenAI não foi aceita. Confira em Ajustes.'
+        : e.status === 429 ? 'A OpenAI recusou por limite ou falta de crédito. Tente mais tarde ou preencha à mão.'
+          : 'A IA não conseguiu procurar agora. Tente de novo ou preencha à mão.';
+      btn.classList.remove('hidden');
     }
   };
   q.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(run, 500); });
