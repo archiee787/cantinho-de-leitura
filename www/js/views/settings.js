@@ -16,8 +16,8 @@ export default function settings(el) {
     </div>
 
     <div class="card stack" style="margin-top:14px">
-      <h3>🤖 Sugestões com IA (opcional)</h3>
-      <p class="small muted" style="margin:0">Cole uma chave da OpenAI para as sugestões virem da IA. A chave fica guardada só neste aparelho e não vai no backup.</p>
+      <h3>🤖 IA (opcional)</h3>
+      <p class="small muted" style="margin:0">Cole uma chave da OpenAI para as sugestões virem da IA e para o botão "Procurar com IA" achar livros que a busca não acha. Cada uso gasta um pouquinho de crédito da OpenAI. A chave fica guardada só neste aparelho e não vai no backup.</p>
       <label class="field"><span>Chave da OpenAI</span><input id="key" type="password" autocomplete="off" placeholder="sk-..." value="${esc(st.settings.openaiKey)}"></label>
       <div class="grid2">
         <label class="field"><span>Modelo</span><input id="model" value="${esc(st.settings.openaiModel)}"></label>

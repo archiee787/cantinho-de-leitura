@@ -1,8 +1,8 @@
 // Service worker: deixa o app abrir sem internet e guarda as capas já vistas.
-const VERSION = 'cantinho-v3';
+const VERSION = 'cantinho-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
-  'js/app.js', 'js/store.js', 'js/game.js', 'js/ui.js', 'js/icons.js', 'js/books-api.js', 'js/suggest.js',
+  'js/app.js', 'js/store.js', 'js/game.js', 'js/ui.js', 'js/icons.js', 'js/books-api.js', 'js/ai-search.js', 'js/suggest.js',
   'js/views/home.js', 'js/views/books.js', 'js/views/avaliar.js', 'js/views/memories.js', 'js/views/calendar.js', 'js/views/goals.js',
   'js/views/level.js', 'js/views/room.js', 'js/views/suggestions.js', 'js/views/best.js', 'js/views/settings.js',
   'js/room/room3d.js', 'js/room/models.js', 'js/room/catalog.js',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   // capas de livros: guarda depois da primeira vez
-  if (/covers\.openlibrary\.org|books\.google|googleusercontent/.test(url.host) && e.request.destination === 'image') {
+  if (/covers\.openlibrary\.org|books\.google|googleusercontent|mzstatic\.com|images-amazon\.com/.test(url.host) && e.request.destination === 'image') {
     e.respondWith(caches.open('capas').then(async (c) => {
       const hit = await c.match(e.request);
       if (hit) return hit;

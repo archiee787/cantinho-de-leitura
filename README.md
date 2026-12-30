@@ -34,7 +34,8 @@ npm run cap:open     # abre no Android Studio → Run / Build APK
 | Móveis da sala (feitos no Blender) | `www/models/*.glb`; originais `.blend` na pasta `moveis-blender` do projeto |
 | Janela e modelos simples de reserva (se um .glb falhar) | `www/js/room/models.js` |
 | Sala 3D (câmera, toque, luzes) | `www/js/room/room3d.js` |
-| Busca de livro e capa (Google Books + Open Library) | `www/js/books-api.js` |
+| Busca de livro e capa (Apple Books + Open Library, e Google Books com chave) | `www/js/books-api.js` |
+| Botão "Procurar com IA" (OpenAI com pesquisa na internet) | `www/js/ai-search.js` |
 | Sugestões (local + OpenAI) | `www/js/suggest.js` |
 | Dados salvos (localStorage) e recompensas | `www/js/store.js` |
 | Telas | `www/js/views/*.js` |
