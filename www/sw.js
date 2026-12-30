@@ -1,5 +1,5 @@
 // Service worker: deixa o app abrir sem internet e guarda as capas já vistas.
-const VERSION = 'cantinho-v3';
+const VERSION = 'cantinho-v4';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/game.js', 'js/ui.js', 'js/icons.js', 'js/books-api.js', 'js/suggest.js',
@@ -36,7 +36,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   // capas de livros: guarda depois da primeira vez
-  if (/covers\.openlibrary\.org|books\.google|googleusercontent/.test(url.host) && e.request.destination === 'image') {
+  if (/covers\.openlibrary\.org|books\.google|googleusercontent|mzstatic\.com/.test(url.host) && e.request.destination === 'image') {
     e.respondWith(caches.open('capas').then(async (c) => {
       const hit = await c.match(e.request);
       if (hit) return hit;

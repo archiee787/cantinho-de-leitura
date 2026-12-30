@@ -112,7 +112,7 @@ export function addView(el) {
     try {
       const list = await searchBooks(text);
       if (my !== seq) return;
-      el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. Tente outro nome ou preencha à mão.';
+      el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. 🌷 Livros que só existem no Kindle às vezes não aparecem na busca: toque em "Prefiro preencher à mão", que o título já vai junto.';
       el.querySelector('#res').innerHTML = list.map((b, i) => `<button class="result" data-i="${i}">${cover(b, 52)}<div class="grow"><b style="font-family:var(--serif)">${esc(b.title)}</b><div class="small muted">${esc(b.author)}${b.year ? ' · ' + b.year : ''}${b.pages ? ' · ' + b.pages + ' pág.' : ''}</div></div></button>`).join('');
       el.querySelectorAll('.result').forEach((r) => (r.onclick = () => showForm(list[r.dataset.i])));
     } catch {
