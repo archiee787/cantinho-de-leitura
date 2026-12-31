@@ -29,7 +29,7 @@ function blank() {
     monthlyBest: {},          // { '2027-01': { bookId, why, t } }
     personalGoals: [],        // { id, title, diff, done, doneAt }
     room: { owned: {}, placed: [], wall: '#f3dcdc', floor: 'madeira', nightMode: false },
-    settings: { openaiKey: '', openaiModel: 'gpt-5.4-mini', openaiEndpoint: 'https://api.openai.com/v1/chat/completions', googleKey: '' },
+    settings: { openaiKey: '', openaiModel: 'gpt-5.4-mini', openaiEndpoint: 'https://api.openai.com/v1/chat/completions', googleKey: '', geminiKey: '' },
     suggestionsCache: null,
   };
 }
@@ -56,15 +56,16 @@ export function save() {
 export const subscribe = (fn) => (listeners.add(fn), () => listeners.delete(fn));
 
 export function exportData() {
-  const copy = { ...state, settings: { ...state.settings, openaiKey: '' } };
+  const copy = { ...state, settings: { ...state.settings, openaiKey: '', geminiKey: '' } };
   return JSON.stringify(copy, null, 2);
 }
 export function importData(json) {
   const s = JSON.parse(json);
   if (!s || !Array.isArray(s.books)) throw new Error('Arquivo inválido');
-  const key = state.settings.openaiKey;
+  const { openaiKey, geminiKey } = state.settings;
   state = { ...blank(), ...s };
-  state.settings.openaiKey = state.settings.openaiKey || key;
+  state.settings.openaiKey = state.settings.openaiKey || openaiKey;
+  state.settings.geminiKey = state.settings.geminiKey || geminiKey;
   save();
 }
 export function resetAll() { state = blank(); save(); }

@@ -100,6 +100,7 @@ export function addView(el) {
       <div class="search-box">${icone('lupa')}<input id="q" placeholder="Título, autor ou link da Amazon" enterkeyhint="search" autocomplete="off"></div>
       <div class="small muted" id="msg">A capa e as informações vêm da internet automaticamente. ✨</div>
       <div class="results" id="res"></div>
+      <iframe id="gsug" class="hidden" title="Pesquisas no Google" sandbox="allow-popups allow-popups-to-escape-sandbox" style="border:0;width:100%;height:64px"></iframe>
       <button class="btn soft small hidden" id="ai">Não achou? Procurar com IA ✨</button>
       <button class="btn ghost small" id="manual">Prefiro preencher à mão</button>
     </div>
@@ -111,6 +112,7 @@ export function addView(el) {
     if (text.length < 3) return;
     const my = ++seq;
     el.querySelector('#ai').classList.add('hidden');
+    el.querySelector('#gsug').classList.add('hidden');
     const link = readAmazonLink(text);
     if (link) {
       el.querySelector('#res').innerHTML = '';
@@ -141,22 +143,24 @@ export function addView(el) {
   el.querySelector('#ai').onclick = async () => {
     const text = q.value.trim(), msg = el.querySelector('#msg'), btn = el.querySelector('#ai');
     if (text.length < 3) return;
-    if (!hasAI()) { msg.innerHTML = 'Para usar a IA, cole a chave da OpenAI em <a href="#/ajustes">Ajustes</a>.'; return; }
+    if (!hasAI()) { msg.innerHTML = 'Para usar a IA, cole uma chave do Gemini ou da OpenAI em <a href="#/ajustes">Ajustes</a>.'; return; }
     clearTimeout(timer);
     const my = ++seq;
     btn.classList.add('hidden');
     el.querySelector('#res').innerHTML = '';
-    msg.textContent = 'A IA está procurando na Amazon e no Skoob. Pode levar até um minuto... ✨';
+    msg.textContent = 'A IA está procurando na internet. Pode levar até um minuto... ✨';
     try {
-      const list = await searchWithAI(text);
+      const { list, suggestions } = await searchWithAI(text);
       if (my !== seq) return;
       msg.textContent = list.length ? 'A IA achou isto. Confira os dados e toque no livro certo:' : 'A IA também não encontrou. Dica: copie o link do livro na Amazon e cole aqui na busca. 🌷';
       show(list);
+      // o Google pede para mostrar as pesquisas dele junto com a resposta
+      if (suggestions) { const g = el.querySelector('#gsug'); g.srcdoc = `<base target="_blank">${suggestions}`; g.classList.remove('hidden'); }
     } catch (e) {
       console.warn(e);
       if (my !== seq) return;
-      msg.textContent = e.status === 401 ? 'A chave da OpenAI não foi aceita. Confira em Ajustes.'
-        : e.status === 429 ? 'A OpenAI recusou por limite ou falta de crédito. Tente mais tarde ou preencha à mão.'
+      msg.textContent = e.status === 401 ? 'A chave da IA não foi aceita. Confira em Ajustes.'
+        : [403, 404, 429].includes(e.status) ? 'A IA recusou: limite, falta de crédito ou faturamento desligado na conta da chave. Preencha à mão por enquanto.'
           : 'A IA não conseguiu procurar agora. Tente de novo ou preencha à mão.';
       btn.classList.remove('hidden');
     }

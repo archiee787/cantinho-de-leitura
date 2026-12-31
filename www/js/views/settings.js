@@ -17,7 +17,8 @@ export default function settings(el) {
 
     <div class="card stack" style="margin-top:14px">
       <h3>🤖 IA (opcional)</h3>
-      <p class="small muted" style="margin:0">Cole uma chave da OpenAI para as sugestões virem da IA e para o botão "Procurar com IA" achar livros que a busca não acha. Cada uso gasta um pouquinho de crédito da OpenAI. A chave fica guardada só neste aparelho e não vai no backup.</p>
+      <p class="small muted" style="margin:0">Cole uma chave da OpenAI para as sugestões virem da IA e para o botão "Procurar com IA" achar livros que a busca não acha. Cada uso gasta um pouquinho de crédito da OpenAI. As chaves da IA ficam só neste aparelho e não vão no backup.</p>
+      <label class="field"><span>Chave do Gemini (para "Procurar com IA" pesquisar no Google)</span><input id="gemkey" type="password" autocomplete="off" value="${esc(st.settings.geminiKey || '')}"></label>
       <label class="field"><span>Chave da OpenAI</span><input id="key" type="password" autocomplete="off" placeholder="sk-..." value="${esc(st.settings.openaiKey)}"></label>
       <div class="grid2">
         <label class="field"><span>Modelo</span><input id="model" value="${esc(st.settings.openaiModel)}"></label>
@@ -38,6 +39,7 @@ export default function settings(el) {
     st.settings.openaiKey = el.querySelector('#key').value.trim();
     st.settings.openaiModel = el.querySelector('#model').value.trim() || 'gpt-5.4-mini';
     st.settings.openaiEndpoint = el.querySelector('#endp').value.trim() || 'https://api.openai.com/v1/chat/completions';
+    st.settings.geminiKey = el.querySelector('#gemkey').value.trim();
     st.settings.googleKey = el.querySelector('#gkey').value.trim();
     S.save();
     toast('✔ Ajustes salvos');
