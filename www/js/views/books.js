@@ -1,7 +1,7 @@
 import * as S from '../store.js';
 import * as G from '../game.js';
 import { searchBooks, findCovers } from '../books-api.js';
-import { hasAI, searchWithAI } from '../ai-search.js';
+import { hasAI, searchWithAI, readAmazonLink, amazonCover } from '../ai-search.js';
 import { esc, fmt, cover, modal, toast, starsHTML, bindStars, scoreLabel, confirmBox, $, $$ } from '../ui.js';
 import { icone } from '../icons.js';
 
@@ -97,7 +97,7 @@ export function addView(el) {
   el.innerHTML = `
     <div class="card stack">
       <h3>Qual livro você vai ler?</h3>
-      <div class="search-box">${icone('lupa')}<input id="q" placeholder="Digite o título ou autor" enterkeyhint="search" autocomplete="off"></div>
+      <div class="search-box">${icone('lupa')}<input id="q" placeholder="Título, autor ou link da Amazon" enterkeyhint="search" autocomplete="off"></div>
       <div class="small muted" id="msg">A capa e as informações vêm da internet automaticamente. ✨</div>
       <div class="results" id="res"></div>
       <button class="btn soft small hidden" id="ai">Não achou? Procurar com IA ✨</button>
@@ -111,6 +111,17 @@ export function addView(el) {
     if (text.length < 3) return;
     const my = ++seq;
     el.querySelector('#ai').classList.add('hidden');
+    const link = readAmazonLink(text);
+    if (link) {
+      el.querySelector('#res').innerHTML = '';
+      if (!link.asin && !link.title) { el.querySelector('#msg').textContent = 'Esse link é curtinho e não diz qual é o livro. Abra no navegador e copie o endereço completo.'; return; }
+      el.querySelector('#msg').textContent = 'Lendo o link da Amazon...';
+      const cov = link.asin ? await amazonCover(link.asin) : '';
+      if (my !== seq) return;
+      el.querySelector('#msg').textContent = 'Peguei o que dava do link. Complete o título, a autora e as páginas aqui embaixo. 🌷';
+      showForm({ title: link.title, cover: cov });
+      return;
+    }
     el.querySelector('#msg').textContent = 'Procurando...';
     try {
       const list = await searchBooks(text);
@@ -137,9 +148,9 @@ export function addView(el) {
     el.querySelector('#res').innerHTML = '';
     msg.textContent = 'A IA está procurando na internet. Pode levar até um minuto... ✨';
     try {
-      const list = await searchWithAI(text);
+      const list = await searchWithAI(text, () => { if (my === seq) msg.textContent = 'Ainda não achei. Procurando agora na Amazon e no Skoob... ✨'; });
       if (my !== seq) return;
-      msg.textContent = list.length ? 'A IA achou isto. Confira os dados e toque no livro certo:' : 'A IA também não encontrou. Preencha à mão, que o título já vai junto. 🌷';
+      msg.textContent = list.length ? 'A IA achou isto. Confira os dados e toque no livro certo:' : 'A IA também não encontrou. Dica: copie o link do livro na Amazon e cole aqui na busca. 🌷';
       show(list);
     } catch (e) {
       console.warn(e);

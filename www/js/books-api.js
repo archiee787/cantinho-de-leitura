@@ -107,6 +107,9 @@ function relevance(b, words, phrase) {
   return hits / (words.length || 1) + bonus;
 }
 
+/** O livro tem todas as palavras importantes do que foi digitado? */
+export const matches = (q, b) => relevance(b, keywords(q), '') >= 1;
+
 /** Junta repetidos, completando o que falta em um com o que o outro tem. */
 function merge(list) {
   const map = new Map();
