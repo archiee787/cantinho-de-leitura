@@ -126,7 +126,7 @@ export function addView(el) {
     try {
       const list = await searchBooks(text);
       if (my !== seq) return;
-      el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. 🌷 Livros que só existem no Kindle às vezes não aparecem aqui. Tente com a IA ou preencha à mão, que o título já vai junto.';
+      el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. 🌷 Livros que só existem no Kindle às vezes não aparecem aqui. Cole aqui o link do livro na Amazon (é de graça), tente com a IA ou preencha à mão.';
       show(list);
     } catch {
       if (my !== seq) return;
@@ -146,9 +146,9 @@ export function addView(el) {
     const my = ++seq;
     btn.classList.add('hidden');
     el.querySelector('#res').innerHTML = '';
-    msg.textContent = 'A IA está procurando na internet. Pode levar até um minuto... ✨';
+    msg.textContent = 'A IA está procurando na Amazon e no Skoob. Pode levar até um minuto... ✨';
     try {
-      const list = await searchWithAI(text, () => { if (my === seq) msg.textContent = 'Ainda não achei. Procurando agora na Amazon e no Skoob... ✨'; });
+      const list = await searchWithAI(text);
       if (my !== seq) return;
       msg.textContent = list.length ? 'A IA achou isto. Confira os dados e toque no livro certo:' : 'A IA também não encontrou. Dica: copie o link do livro na Amazon e cole aqui na busca. 🌷';
       show(list);

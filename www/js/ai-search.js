@@ -5,7 +5,6 @@
 //  botão, porque cada pesquisa gasta um pouquinho de crédito.
 // =====================================================================
 import { state } from './store.js';
-import { matches } from './books-api.js';
 
 // Precisa ser um modelo que aceite a ferramenta web_search
 const MODEL = 'gpt-6-luna';
@@ -48,11 +47,11 @@ const INSTRUCTIONS = `Você encontra livros para uma leitora brasileira. Muitos 
 Como pesquisar:
 1. Corrija acentos e erros de digitação do título (ex.: "nao danca" vira "não dança").
 2. Pesquise o título corrigido entre aspas junto com palavras como: livro, romance, ebook Kindle, Amazon, Skoob, autora.
-3. Se não aparecer, mude as palavras e pesquise de novo. Não desista na primeira tentativa.
+3. Você só tem 2 pesquisas. Use a segunda, com outras palavras, apenas se o livro não aparecer na primeira.
 O que devolver: até 4 livros que apareceram na pesquisa, o mais provável primeiro, preferindo a edição em português. Basta o livro aparecer no título ou no endereço de um resultado, mesmo que a página não abra. O título pode ter um subtítulo que a leitora não digitou.
 Nunca invente um livro nem um dado: se nada parecido aparecer, devolva a lista vazia. Dado que não apareceu fica vazio ("") e páginas fica 0. "titulo" vai sem o subtítulo de divulgação. "ano" tem 4 dígitos. "genero" é curto, em português. "sinopse" tem no máximo 3 frases, com suas palavras e sem revelar o final. "asin" é o código de 10 letras e números do link da Amazon (/dp/XXXXXXXXXX).`;
 
-async function ask(q, onlyStores) {
+async function ask(q) {
   const { openaiKey, openaiEndpoint } = state.settings;
   const headers = { 'Content-Type': 'application/json' };
   if (openaiKey) headers.Authorization = `Bearer ${openaiKey}`;
@@ -64,14 +63,14 @@ async function ask(q, onlyStores) {
       body: JSON.stringify({
         model: MODEL,
         store: false,
-        reasoning: { effort: 'medium' },
+        reasoning: { effort: 'low' },
         tools: [{
-          type: 'web_search', search_context_size: 'medium',
+          type: 'web_search', search_context_size: 'low',
           user_location: { type: 'approximate', country: 'BR' },
-          ...(onlyStores ? { filters: { allowed_domains: LOJAS } } : {}),
+          filters: { allowed_domains: LOJAS },
         }],
         tool_choice: 'required',
-        max_tool_calls: 4,
+        max_tool_calls: 2, // cada consulta custa US$ 0,01
         instructions: INSTRUCTIONS,
         input: `Livro procurado: ${q}`,
         text: { format: { type: 'json_schema', name: 'livros', strict: true, schema: SCHEMA } },
@@ -89,18 +88,19 @@ async function ask(q, onlyStores) {
   } finally { clearTimeout(timer); }
 }
 
-/** Pesquisa na internet toda e, se o livro não vier, só nas lojas e no Skoob. */
-export async function searchWithAI(q, onSecondTry) {
-  const fits = (b) => matches(q, { title: b.titulo, author: b.autor });
-  let list = await ask(q, false);
-  if (!list.some(fits)) {
-    onSecondTry?.();
-    try {
-      const more = await ask(q, true);
-      list = [...more, ...list];
-    } catch (e) { if (!list.length) throw e; }
-  }
-  return Promise.all(list.slice(0, 5).map(async (b) => ({
+const jaVistos = new Map(); // repetir a mesma busca não gasta crédito de novo
+
+export async function searchWithAI(q) {
+  const k = q.trim().toLowerCase();
+  if (jaVistos.has(k)) return jaVistos.get(k);
+  const list = await ask(q);
+  const out = await toBooks(list);
+  jaVistos.set(k, out);
+  return out;
+}
+
+function toBooks(list) {
+  return Promise.all(list.map(async (b) => ({
     source: 'ia',
     title: b.titulo, author: b.autor, pages: Math.max(0, b.paginas || 0),
     year: /^\d{4}$/.test(b.ano) ? b.ano : '', language: 'pt',
