@@ -150,9 +150,10 @@ export function addView(el) {
     el.querySelector('#res').innerHTML = '';
     msg.textContent = 'A IA está procurando na internet. Pode levar até um minuto... ✨';
     try {
-      const { list, suggestions } = await searchWithAI(text);
+      const { list, suggestions, queries } = await searchWithAI(text);
       if (my !== seq) return;
       msg.textContent = list.length ? 'A IA achou isto. Confira os dados e toque no livro certo:' : 'A IA também não encontrou. Dica: copie o link do livro na Amazon e cole aqui na busca. 🌷';
+      if (queries.length) msg.innerHTML += `<br><small>A IA pesquisou: ${queries.map(esc).join(' · ')}</small>`;
       show(list);
       // o Google pede para mostrar as pesquisas dele junto com a resposta
       if (suggestions) { const g = el.querySelector('#gsug'); g.srcdoc = `<base target="_blank">${suggestions}`; g.classList.remove('hidden'); }

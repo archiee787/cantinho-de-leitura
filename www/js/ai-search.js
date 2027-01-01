@@ -43,13 +43,20 @@ export function checkCover(url) {
 
 export const amazonCover = (asin) => checkCover(`https://images-na.ssl-images-amazon.com/images/P/${asin}.01._SCLZZZZZZZ_.jpg`);
 
-const INSTRUCTIONS = `Você encontra livros para uma leitora brasileira. Muitos são romances independentes, vendidos só como ebook na loja Kindle da Amazon e pouco conhecidos.
-Como pesquisar:
-1. Corrija acentos e erros de digitação do título (ex.: "nao danca" vira "não dança").
-2. Pesquise o título corrigido entre aspas junto com palavras como: livro, romance, ebook Kindle, Amazon, Skoob, autora.
-3. Você só tem 2 pesquisas. Use a segunda, com outras palavras, apenas se o livro não aparecer na primeira.
-O que devolver: até 4 livros que apareceram na pesquisa, o mais provável primeiro, preferindo a edição em português. Basta o livro aparecer no título ou no endereço de um resultado, mesmo que a página não abra. O título pode ter um subtítulo que a leitora não digitou.
+// O que devolver (vale para as duas IAs)
+const REGRAS = `O que devolver: até 4 livros que apareceram na pesquisa, o mais provável primeiro, preferindo a edição em português. Basta o livro aparecer no título, no resumo ou no endereço de um resultado, mesmo que a página não abra. O título pode ter um subtítulo que a leitora não digitou.
 Nunca invente um livro nem um dado: se nada parecido aparecer, devolva a lista vazia. Dado que não apareceu fica vazio ("") e páginas fica 0. "titulo" vai sem o subtítulo de divulgação. "ano" tem 4 dígitos. "genero" é curto, em português. "sinopse" tem no máximo 3 frases, com suas palavras e sem revelar o final. "asin" é o código de 10 letras e números do link da Amazon (/dp/XXXXXXXXXX).`;
+
+const INSTRUCTIONS = `Você encontra livros para uma leitora brasileira. Muitos são romances independentes da loja Kindle e pouco conhecidos.
+Antes de pesquisar, reescreva o título como estaria na capa: corrija erros de digitação e devolva acentos e cedilhas (ex.: "nao danca" vira "Não Dança"). Não troque palavras nem traduza.
+Faça estas pesquisas, nesta ordem:
+1. O título reescrito entre aspas, mais: livro autora páginas
+2. Só se a primeira não trouxer o livro: o título reescrito sem aspas, mais: romance ebook Publisko Livro Barato Skoob Goodreads
+A Amazon bloqueia esta pesquisa, então não gaste nenhuma com ela: procure em comparadores de preço, outras livrarias, redes de leitores, blogs e redes sociais da autora.
+${REGRAS}`;
+
+const INSTRUCTIONS_GOOGLE = `Você encontra livros para uma leitora brasileira. Muitos são romances independentes da loja Kindle e pouco conhecidos. Corrija acentos e erros de digitação do título antes de pesquisar.
+${REGRAS}`;
 
 async function askOpenAI(q) {
   const { openaiKey, openaiEndpoint } = state.settings;
@@ -63,10 +70,11 @@ async function askOpenAI(q) {
       body: JSON.stringify({
         model: MODEL,
         store: false,
-        reasoning: { effort: 'low' },
+        reasoning: { effort: 'medium' },
         tools: [{
-          type: 'web_search', search_context_size: 'low',
+          type: 'web_search', search_context_size: 'medium',
           user_location: { type: 'approximate', country: 'BR' },
+          filters: { blocked_domains: ['github.com'] }, // o código deste app cita títulos de livros
         }],
         tool_choice: 'required',
         max_tool_calls: 2, // cada consulta custa US$ 0,01
@@ -83,7 +91,10 @@ async function askOpenAI(q) {
     const d = await r.json();
     const out = (d.output || []).filter((o) => o.type === 'message').flatMap((o) => o.content || []).filter((c) => c.type === 'output_text').map((c) => c.text).join('');
     if (!out) throw new Error('A IA não terminou a resposta');
-    return (JSON.parse(out).livros || []).filter((b) => b.titulo).slice(0, 4);
+    return {
+      list: (JSON.parse(out).livros || []).filter((b) => b.titulo).slice(0, 4),
+      queries: (d.output || []).filter((o) => o.type === 'web_search_call').flatMap((o) => o.action?.queries || o.action?.query || []),
+    };
   } finally { clearTimeout(timer); }
 }
 
@@ -102,7 +113,7 @@ async function askGemini(q) {
         method: 'POST', signal: stop.signal,
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': state.settings.geminiKey },
         body: JSON.stringify({
-          systemInstruction: { parts: [{ text: `${INSTRUCTIONS}\nResponda só com JSON, sem mais nada, neste formato: {"livros":[{"titulo":"","autor":"","paginas":0,"ano":"","genero":"","sinopse":"","asin":""}]}` }] },
+          systemInstruction: { parts: [{ text: `${INSTRUCTIONS_GOOGLE}\nResponda só com JSON, sem mais nada, neste formato: {"livros":[{"titulo":"","autor":"","paginas":0,"ano":"","genero":"","sinopse":"","asin":""}]}` }] },
           contents: [{ role: 'user', parts: [{ text: `Pesquise no Google o livro: ${q}` }] }],
           tools: [{ google_search: {} }],
         }),
@@ -133,8 +144,13 @@ const jaVistos = new Map(); // repetir a mesma busca não gasta crédito de novo
 export async function searchWithAI(q) {
   const k = q.trim().toLowerCase();
   if (jaVistos.has(k)) return jaVistos.get(k);
-  const { list, suggestions = '' } = state.settings.geminiKey ? await askGemini(q) : { list: await askOpenAI(q) };
-  const out = { list: await toBooks(list), suggestions };
+  const { geminiKey, openaiKey } = state.settings;
+  let r;
+  if (geminiKey) {
+    try { r = await askGemini(q); } catch (e) { if (!openaiKey) throw e; console.warn(e); }
+  }
+  r ||= await askOpenAI(q); // sem Gemini, ou o Gemini recusou
+  const out = { list: await toBooks(r.list), suggestions: r.suggestions || '', queries: r.queries || [] };
   jaVistos.set(k, out);
   return out;
 }
