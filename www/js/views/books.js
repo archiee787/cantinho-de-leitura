@@ -1,7 +1,7 @@
 import * as S from '../store.js';
 import * as G from '../game.js';
-import { searchBooks, findCovers } from '../books-api.js';
-import { hasAI, searchWithAI } from '../ai-search.js';
+import { searchBooks, findCovers, searchAmazon, amazonDetails, matches } from '../books-api.js';
+import { hasAI, searchWithAI, readAmazonLink, amazonCover } from '../ai-search.js';
 import { esc, fmt, cover, modal, toast, starsHTML, bindStars, scoreLabel, confirmBox, $, $$ } from '../ui.js';
 import { icone } from '../icons.js';
 
@@ -97,9 +97,10 @@ export function addView(el) {
   el.innerHTML = `
     <div class="card stack">
       <h3>Qual livro você vai ler?</h3>
-      <div class="search-box">${icone('lupa')}<input id="q" placeholder="Digite o título ou autor" enterkeyhint="search" autocomplete="off"></div>
+      <div class="search-box">${icone('lupa')}<input id="q" placeholder="Título, autor ou link da Amazon" enterkeyhint="search" autocomplete="off"></div>
       <div class="small muted" id="msg">A capa e as informações vêm da internet automaticamente. ✨</div>
       <div class="results" id="res"></div>
+      <iframe id="gsug" class="hidden" title="Pesquisas no Google" sandbox="allow-popups allow-popups-to-escape-sandbox" style="border:0;width:100%;height:64px"></iframe>
       <button class="btn soft small hidden" id="ai">Não achou? Procurar com IA ✨</button>
       <button class="btn ghost small" id="manual">Prefiro preencher à mão</button>
     </div>
@@ -111,11 +112,33 @@ export function addView(el) {
     if (text.length < 3) return;
     const my = ++seq;
     el.querySelector('#ai').classList.add('hidden');
+    el.querySelector('#gsug').classList.add('hidden');
+    const link = readAmazonLink(text);
+    if (link) {
+      el.querySelector('#res').innerHTML = '';
+      if (!link.asin && !link.title) { el.querySelector('#msg').textContent = 'Esse link é curtinho e não diz qual é o livro. Abra no navegador e copie o endereço completo.'; return; }
+      el.querySelector('#msg').textContent = 'Lendo o link da Amazon...';
+      const cov = link.asin ? await amazonCover(link.asin) : '';
+      if (my !== seq) return;
+      el.querySelector('#msg').textContent = 'Peguei o que dava do link. Complete o título, a autora e as páginas aqui embaixo. 🌷';
+      showForm({ title: link.title, cover: cov });
+      return;
+    }
     el.querySelector('#msg').textContent = 'Procurando...';
     try {
-      const list = await searchBooks(text);
+      let list = await searchBooks(text);
       if (my !== seq) return;
-      el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. 🌷 Livros que só existem no Kindle às vezes não aparecem aqui. Tente com a IA ou preencha à mão, que o título já vai junto.';
+      if (!list.some((b) => matches(text, b))) {
+        // espera ela terminar de digitar, porque a cota da Amazon é contada por pesquisa
+        el.querySelector('#msg').textContent = 'Procurando na Amazon... ✨';
+        show(list);
+        await new Promise((ok) => setTimeout(ok, 1500));
+        if (my !== seq) return;
+        const more = await searchAmazon(text);
+        if (my !== seq) return;
+        list = [...more, ...list];
+      }
+      el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. 🌷 Livros que só existem no Kindle às vezes não aparecem aqui. Cole aqui o link do livro na Amazon (é de graça), tente com a IA ou preencha à mão.';
       show(list);
     } catch {
       if (my !== seq) return;
@@ -125,27 +148,41 @@ export function addView(el) {
   };
   const show = (list) => {
     el.querySelector('#res').innerHTML = list.map((b, i) => `<button class="result" data-i="${i}">${cover(b, 52)}<div class="grow"><b style="font-family:var(--serif)">${esc(b.title)}</b><div class="small muted">${esc(b.author)}${b.year ? ' · ' + b.year : ''}${b.pages ? ' · ' + b.pages + ' pág.' : ''}</div></div></button>`).join('');
-      el.querySelectorAll('.result').forEach((r) => (r.onclick = () => showForm(list[r.dataset.i])));
+      el.querySelectorAll('.result').forEach((r) => (r.onclick = () => pick(list[r.dataset.i])));
+  };
+  const pick = async (b) => {
+    if (!b.asin) return showForm(b);
+    const my = ++seq;
+    el.querySelector('#res').innerHTML = '';
+    el.querySelector('#ai').classList.add('hidden');
+    el.querySelector('#msg').textContent = 'Preenchendo os dados do livro... ✨';
+    const full = await amazonDetails(b);
+    if (my !== seq) return;
+    el.querySelector('#msg').textContent = full.author && full.pages ? 'Prontinho! Confira e guarde na estante. 🌷' : 'Quase tudo pronto. Complete o que faltou. 🌷';
+    showForm(full);
   };
   el.querySelector('#ai').onclick = async () => {
     const text = q.value.trim(), msg = el.querySelector('#msg'), btn = el.querySelector('#ai');
     if (text.length < 3) return;
-    if (!hasAI()) { msg.innerHTML = 'Para usar a IA, cole a chave da OpenAI em <a href="#/ajustes">Ajustes</a>.'; return; }
+    if (!hasAI()) { msg.innerHTML = 'Para usar a IA, cole uma chave do Gemini ou da OpenAI em <a href="#/ajustes">Ajustes</a>.'; return; }
     clearTimeout(timer);
     const my = ++seq;
     btn.classList.add('hidden');
     el.querySelector('#res').innerHTML = '';
     msg.textContent = 'A IA está procurando na internet. Pode levar até um minuto... ✨';
     try {
-      const list = await searchWithAI(text);
+      const { list, suggestions, queries } = await searchWithAI(text);
       if (my !== seq) return;
-      msg.textContent = list.length ? 'A IA achou isto. Confira os dados e toque no livro certo:' : 'A IA também não encontrou. Preencha à mão, que o título já vai junto. 🌷';
+      msg.textContent = list.length ? 'A IA achou isto. Confira os dados e toque no livro certo:' : 'A IA também não encontrou. Dica: copie o link do livro na Amazon e cole aqui na busca. 🌷';
+      if (queries.length) msg.innerHTML += `<br><small>A IA pesquisou: ${queries.map(esc).join(' · ')}</small>`;
       show(list);
+      // o Google pede para mostrar as pesquisas dele junto com a resposta
+      if (suggestions) { const g = el.querySelector('#gsug'); g.srcdoc = `<base target="_blank">${suggestions}`; g.classList.remove('hidden'); }
     } catch (e) {
       console.warn(e);
       if (my !== seq) return;
-      msg.textContent = e.status === 401 ? 'A chave da OpenAI não foi aceita. Confira em Ajustes.'
-        : e.status === 429 ? 'A OpenAI recusou por limite ou falta de crédito. Tente mais tarde ou preencha à mão.'
+      msg.textContent = e.status === 401 ? 'A chave da IA não foi aceita. Confira em Ajustes.'
+        : [403, 404, 429].includes(e.status) ? 'A IA recusou: limite, falta de crédito ou faturamento desligado na conta da chave. Preencha à mão por enquanto.'
           : 'A IA não conseguiu procurar agora. Tente de novo ou preencha à mão.';
       btn.classList.remove('hidden');
     }
