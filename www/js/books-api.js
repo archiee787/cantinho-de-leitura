@@ -107,6 +107,32 @@ function relevance(b, words, phrase) {
   return hits / (words.length || 1) + bonus;
 }
 
+/** O livro tem todas as palavras importantes do que foi digitado? */
+export const matches = (q, b) => relevance(b, keywords(q), '') >= 1;
+
+/** Livros da Amazon brasileira (função api/livro.mjs no Vercel). Devolve [] se não estiver ligada. */
+export async function searchAmazon(q) {
+  try {
+    const r = await fetch(`api/livro?q=${encodeURIComponent(q)}`, { signal: timeout(30000) });
+    if (!r.ok) return [];
+    return merge(((await r.json()).livros || []).map((x) => ({
+      source: 'amazon', asin: x.asin, title: x.titulo, author: '', pages: 0, year: '', language: 'pt', categories: [], description: '', isbn: '',
+      // a miniatura da busca é pequena; sem o sufixo vem a capa inteira
+      cover: https(x.capa).replace(/\._[^/]+_\.(jpg|png|webp)$/, '.$1'),
+    })).filter((b) => matches(q, b))).slice(0, 6);
+  } catch { return []; }
+}
+
+/** Autora, páginas, ano e sinopse do livro escolhido. */
+export async function amazonDetails(b) {
+  try {
+    const r = await fetch(`api/livro?asin=${b.asin}&titulo=${encodeURIComponent(b.title)}`, { signal: timeout(55000) });
+    if (!r.ok) return b;
+    const d = await r.json();
+    return { ...b, author: d.autor || '', pages: d.paginas || 0, year: d.ano || '', description: d.sinopse || '', cover: b.cover || https(d.capa) };
+  } catch { return b; }
+}
+
 /** Junta repetidos, completando o que falta em um com o que o outro tem. */
 function merge(list) {
   const map = new Map();

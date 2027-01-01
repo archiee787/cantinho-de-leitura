@@ -35,6 +35,7 @@ npm run cap:open     # abre no Android Studio → Run / Build APK
 | Janela e modelos simples de reserva (se um .glb falhar) | `www/js/room/models.js` |
 | Sala 3D (câmera, toque, luzes) | `www/js/room/room3d.js` |
 | Busca de livro e capa (Apple Books + Open Library, e Google Books com chave) | `www/js/books-api.js` |
+| Busca na Amazon brasileira (função do Vercel, variável `SERPAPI_KEY`) | `www/api/livro.mjs` |
 | Botão "Procurar com IA" (Gemini com pesquisa no Google, ou OpenAI) | `www/js/ai-search.js` |
 | Sugestões (local + OpenAI) | `www/js/suggest.js` |
 | Dados salvos (localStorage) e recompensas | `www/js/store.js` |

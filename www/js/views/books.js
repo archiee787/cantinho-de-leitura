@@ -1,6 +1,6 @@
 import * as S from '../store.js';
 import * as G from '../game.js';
-import { searchBooks, findCovers } from '../books-api.js';
+import { searchBooks, findCovers, searchAmazon, amazonDetails, matches } from '../books-api.js';
 import { hasAI, searchWithAI, readAmazonLink, amazonCover } from '../ai-search.js';
 import { esc, fmt, cover, modal, toast, starsHTML, bindStars, scoreLabel, confirmBox, $, $$ } from '../ui.js';
 import { icone } from '../icons.js';
@@ -126,8 +126,18 @@ export function addView(el) {
     }
     el.querySelector('#msg').textContent = 'Procurando...';
     try {
-      const list = await searchBooks(text);
+      let list = await searchBooks(text);
       if (my !== seq) return;
+      if (!list.some((b) => matches(text, b))) {
+        // espera ela terminar de digitar, porque a cota da Amazon é contada por pesquisa
+        el.querySelector('#msg').textContent = 'Procurando na Amazon... ✨';
+        show(list);
+        await new Promise((ok) => setTimeout(ok, 1500));
+        if (my !== seq) return;
+        const more = await searchAmazon(text);
+        if (my !== seq) return;
+        list = [...more, ...list];
+      }
       el.querySelector('#msg').textContent = list.length ? 'Toque no livro certo:' : 'Não encontrei. 🌷 Livros que só existem no Kindle às vezes não aparecem aqui. Cole aqui o link do livro na Amazon (é de graça), tente com a IA ou preencha à mão.';
       show(list);
     } catch {
@@ -138,7 +148,18 @@ export function addView(el) {
   };
   const show = (list) => {
     el.querySelector('#res').innerHTML = list.map((b, i) => `<button class="result" data-i="${i}">${cover(b, 52)}<div class="grow"><b style="font-family:var(--serif)">${esc(b.title)}</b><div class="small muted">${esc(b.author)}${b.year ? ' · ' + b.year : ''}${b.pages ? ' · ' + b.pages + ' pág.' : ''}</div></div></button>`).join('');
-      el.querySelectorAll('.result').forEach((r) => (r.onclick = () => showForm(list[r.dataset.i])));
+      el.querySelectorAll('.result').forEach((r) => (r.onclick = () => pick(list[r.dataset.i])));
+  };
+  const pick = async (b) => {
+    if (!b.asin) return showForm(b);
+    const my = ++seq;
+    el.querySelector('#res').innerHTML = '';
+    el.querySelector('#ai').classList.add('hidden');
+    el.querySelector('#msg').textContent = 'Preenchendo os dados do livro... ✨';
+    const full = await amazonDetails(b);
+    if (my !== seq) return;
+    el.querySelector('#msg').textContent = full.author && full.pages ? 'Prontinho! Confira e guarde na estante. 🌷' : 'Quase tudo pronto. Complete o que faltou. 🌷';
+    showForm(full);
   };
   el.querySelector('#ai').onclick = async () => {
     const text = q.value.trim(), msg = el.querySelector('#msg'), btn = el.querySelector('#ai');

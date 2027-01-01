@@ -36,7 +36,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET') return;
   // capas de livros: guarda depois da primeira vez
-  if (/covers\.openlibrary\.org|books\.google|googleusercontent|mzstatic\.com|images-amazon\.com/.test(url.host) && e.request.destination === 'image') {
+  if (/covers\.openlibrary\.org|books\.google|googleusercontent|mzstatic\.com|images-amazon\.com|media-amazon\.com/.test(url.host) && e.request.destination === 'image') {
     e.respondWith(caches.open('capas').then(async (c) => {
       const hit = await c.match(e.request);
       if (hit) return hit;
@@ -46,7 +46,7 @@ self.addEventListener('fetch', (e) => {
     }));
     return;
   }
-  if (url.origin !== location.origin) return; // APIs: sempre internet
+  if (url.origin !== location.origin || url.pathname.startsWith('/api/')) return; // APIs: sempre internet
   // arquivos do app: rede primeiro (pega atualizações), cache se offline
   e.respondWith(fetch(e.request).then((res) => {
     const copy = res.clone();
