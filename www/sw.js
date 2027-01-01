@@ -1,5 +1,5 @@
 // Service worker: deixa o app abrir sem internet e guarda as capas já vistas.
-const VERSION = 'cantinho-v5';
+const VERSION = 'cantinho-v6';
 const SHELL = [
   './', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/app.js', 'js/store.js', 'js/game.js', 'js/ui.js', 'js/icons.js', 'js/books-api.js', 'js/ai-search.js', 'js/suggest.js',

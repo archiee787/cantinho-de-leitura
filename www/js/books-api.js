@@ -115,11 +115,13 @@ export async function searchAmazon(q) {
   try {
     const r = await fetch(`api/livro?q=${encodeURIComponent(q)}`, { signal: timeout(30000) });
     if (!r.ok) return [];
+    // a Amazon não diz a autora aqui, e ela pode ter sido digitada junto: metade das palavras basta
     return merge(((await r.json()).livros || []).map((x) => ({
       source: 'amazon', asin: x.asin, title: x.titulo, author: '', pages: 0, year: '', language: 'pt', categories: [], description: '', isbn: '',
       // a miniatura da busca é pequena; sem o sufixo vem a capa inteira
       cover: https(x.capa).replace(/\._[^/]+_\.(jpg|png|webp)$/, '.$1'),
-    })).filter((b) => matches(q, b))).slice(0, 6);
+    })).filter((b) => relevance(b, keywords(q), '') >= 0.5))
+      .sort((a, b) => relevance(b, keywords(q), norm(q)) - relevance(a, keywords(q), norm(q))).slice(0, 6);
   } catch { return []; }
 }
 
@@ -129,7 +131,7 @@ export async function amazonDetails(b) {
     const r = await fetch(`api/livro?asin=${b.asin}&titulo=${encodeURIComponent(b.title)}`, { signal: timeout(55000) });
     if (!r.ok) return b;
     const d = await r.json();
-    return { ...b, author: d.autor || '', pages: d.paginas || 0, year: d.ano || '', description: d.sinopse || '', cover: b.cover || https(d.capa) };
+    return { ...b, author: d.autor || '', pages: d.paginas || 0, year: d.ano || '', categories: d.genero ? [d.genero] : [], description: d.sinopse || '', cover: b.cover || https(d.capa) };
   } catch { return b; }
 }
 

@@ -2,7 +2,7 @@
 //  Função do Vercel: busca livros na Amazon brasileira pelo SerpApi.
 //  A chave fica só no Vercel (variável SERPAPI_KEY), nunca no celular.
 //    /api/livro?q=titulo   -> { livros: [{ asin, titulo, capa }] }
-//    /api/livro?asin=XXXX&titulo=... -> { autor, paginas, ano, sinopse, capa }
+//    /api/livro?asin=XXXX&titulo=... -> { autor, paginas, ano, genero, sinopse, capa }
 //  O plano grátis tem 250 pesquisas por mês, por isso as respostas boas
 //  ficam guardadas no cache do Vercel.
 // =====================================================================
@@ -28,6 +28,13 @@ export function cleanTitle(t) {
   return s.trim();
 }
 
+const GENEROS = [['Romance de época', /romance de [eé]poca|romance hist[oó]rico/i], ['Fantasia', /fantasia|romantasy/i], ['Suspense', /suspense|thriller|policial/i], ['Terror', /terror|horror/i], ['Ficção científica', /fic[cç][aã]o cient[ií]fica|distopia/i], ['Poesia', /poesia|poemas/i], ['Biografia', /biografia|mem[oó]rias de/i], ['Autoajuda', /autoajuda|desenvolvimento pessoal/i], ['Romance', /romance|com[eé]dia rom[aâ]ntica|se apaixon/i]];
+/** O gênero, se o título ou a sinopse disserem qual é. */
+export const findGenre = (...texts) => {
+  for (const t of texts) { const g = GENEROS.find(([, re]) => re.test(t || '')); if (g) return g[0]; }
+  return '';
+};
+
 const SKIP = /related|bought|review|sponsored|brands|offers|purchase|ranks?$|search_|about_the_author/i;
 /** Percorre a ficha do produto chamando fn(chave, valor) em cada texto ou número. */
 function walk(o, fn, key = '') {
@@ -39,7 +46,7 @@ function walk(o, fn, key = '') {
 const cleanAuthor = (s) => s.replace(/\((autor|author|escritor)[^)]*\)/gi, '').replace(/^(por|by|de)\s+/i, '').replace(/\s*(format|formato):.*$/i, '').replace(/[,\s]+$/, '').trim();
 
 export function readProduct(d) {
-  const out = { autor: '', paginas: 0, ano: '', sinopse: '', capa: '' };
+  const out = { autor: '', paginas: 0, ano: '', genero: '', sinopse: '', capa: '' };
   const p = d.product_results || {};
   const names = (v) => [v].flat().map((a) => cleanAuthor(typeof a === 'string' ? a : a?.name || '')).filter(Boolean);
   out.autor = names(p.authors || p.author || d.authors || d.author || d.about_the_author?.name || d.about_the_author?.title).slice(0, 2).join(', ');
@@ -58,7 +65,9 @@ export function readProduct(d) {
     walk(src, (k, v) => { if (!/link|url|image|thumbnail/i.test(k) && v.length > 60 && !/^https?:/.test(v)) texts.push(v); });
     if (texts.length) break;
   }
-  out.sinopse = texts.join('\n\n').replace(/<[^>]+>/g, ' ').slice(0, 1200);
+  out.sinopse = texts.join('\n\n').replace(/<[^>]+>/g, ' ')
+    .replace(/([.!?…])(?=[A-ZÀ-Ú“"—])/g, '$1\n').slice(0, 1200); // a Amazon cola os parágrafos
+  out.genero = findGenre(p.title, texts.join(' '));
   out.capa = [p.thumbnail, ...(p.thumbnails || [])].find((u) => typeof u === 'string' && /^https:/.test(u)) || '';
   return out;
 }
